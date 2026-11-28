@@ -8,11 +8,13 @@
 // verified: 2026-11-28 against a synthetic rail of the shape nav-settings.js
 //           documents; not yet against a live WhatsApp Web session
 // on-fail:  no-op; the entry simply stays visible
-// config:   window.__whatsie.config.hideMetaAi === false turns it off
+// config:   opt-in. window.__whatsie.config.hideMetaAi (Settings > Appearance,
+//           "Hide the Meta AI button"); window.__whatsieSetHideMetaAi(on)
+//           switches it live.
 (function () {
     'use strict';
     var api = window.__whatsie || {};
-    if (api.config && api.config.hideMetaAi === false) { return; }
+    var enabled = !!(api.config && api.config.hideMetaAi);
     var ATTR = 'data-whatsie-hidden';
     var STYLE_ID = 'whatsie-hide-meta-ai';
     // Same limits nav-settings.js uses for a rail entry: an entry is small, so a
@@ -57,7 +59,12 @@
         }
         return null;
     }
+    function showAll() {
+        var hidden = document.querySelectorAll('[' + ATTR + '="meta-ai"]');
+        for (var i = 0; i < hidden.length; i++) { hidden[i].removeAttribute(ATTR); }
+    }
     function tick() {
+        if (!enabled) { return; }
         try {
             var rail = railButtons();
             rail.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
@@ -89,6 +96,10 @@
         tick();
         setInterval(tick, 1000);
     }
+    window.__whatsieSetHideMetaAi = function (on) {
+        enabled = !!on;
+        if (enabled) { tick(); } else { showAll(); }
+    };
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start);
     } else {
